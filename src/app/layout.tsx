@@ -1,7 +1,6 @@
 import { Metadata } from 'next';
 import localFont from 'next/font/local';
-import { TamaguiProvider } from 'tamagui';
-import { config } from '@root/tamagui.config';
+import Provider from './provider';
 
 const pretendard = localFont({
   src: './fonts/PretendardVariable.woff2',
@@ -19,9 +18,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="ko" className={pretendard.variable}>
       <body className={pretendard.className}>
-        <TamaguiProvider config={config} defaultTheme="light">
-          {children}
-        </TamaguiProvider>
+        <Provider>{children}</Provider>
       </body>
     </html>
   );

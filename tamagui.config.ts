@@ -62,11 +62,6 @@ const tokens = createTokens({
     fluid: '100%',
     fit: 'auto',
   },
-  zIndex: {
-    bottom: -1,
-    default: 0,
-    top: 1,
-  },
 });
 
 const fonts = createFont({
