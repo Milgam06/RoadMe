@@ -152,7 +152,7 @@ export const config = createTamagui({
     hoverNone: { hover: 'none' },
     pointerCoarse: { pointer: 'coarse' },
   },
-  tokens,
+  tokens: { ...defaultConfig.tokens, ...tokens },
   fonts: {
     ...defaultConfig.fonts,
     body: fonts,
