@@ -1,7 +1,7 @@
-import { config } from '@root/tamagui.config';
 import { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { TamaguiProvider } from 'tamagui';
+import { config } from '@root/tamagui.config';
 
 const pretendard = localFont({
   src: './fonts/PretendardVariable.woff2',
