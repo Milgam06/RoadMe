@@ -24,7 +24,7 @@ Apply these preferences after inspecting the project's language, framework, and 
 
 ### General rules
 
-- **Follow existing structure** - Place code within the project's established feature and file structure. Reuse existing utilities and patterns before creating new ones.
+- **Follow existing structure** - Place code within the project's established feature and folder structure. Reuse existing utilities and patterns before creating new ones.
 - **Keep changes scoped** - Complete the requested behavior without adding speculative caching, refetching, formatting, configuration, or abstractions.
 - **Use descriptive names** - Name values and functions by their domain meaning and actual behavior. Avoid vague names such as `data`, `value`, `flag`, and `handleConfirm` when a more precise name is available.
 - **Name types and enums consistently** - In TypeScript, prefix newly declared `type` aliases and `interface` names with `I`, and `enum` names with `E`. Use PascalCase after the prefix, such as `IOrderInput` and `EOrderStatus`. Preserve external and generated type names.
@@ -37,6 +37,7 @@ Apply these preferences after inspecting the project's language, framework, and 
 - **Express sequential async work clearly** - A Promise-chain `reduce` is an acceptable way to express sequential async operations. `forEach` is fine for synchronous iteration, but it does not await async callbacks; use another method when the caller must wait for completion.
 - **Separate logical units** - Leave blank lines between distinct callbacks, effects, validation, and other blocks of logic.
 - **Organize code by feature** - Keep components, hooks, services, and utilities close to the feature that uses them. Use barrel exports when they fit the project's existing import conventions.
+- **Name new files by their role** - Include a role segment before the extension when creating a component, utility, hook, or screen file: `*.component.*`, `*.util.*`, `*.hook.*`, or `*.screen.*`. Match the role to the file's purpose and use the extension appropriate to the project's stack. Do not rename unrelated existing files solely to apply this convention.
 - **Reuse existing UI components** - Use a project component when it fits the required behavior. Do not recreate it solely to change its styling.
 - **Follow the styling priority** - When styling a UI component, use (1) the installed UI tool's inline styling API and available custom tokens, then (2) standard inline styles such as `style={{ ... }}`. Use only APIs the existing component supports; do not add a wrapper just to force the first option. Avoid adding a separate CSS file when either option handles the style clearly. Use a CSS file when the UI tool and inline styles cannot adequately express the required styling.
 - **Use memoization with purpose** - In React projects, use `useCallback` and `useMemo` when callback identity or derived logic has a clear purpose. Do not wrap trivial values automatically.
@@ -74,6 +75,26 @@ type IOrderInput = {
 const pendingOrders = orders.filter(({ status }) => status === EOrderStatus.Pending);
 const hasPendingOrders = pendingOrders.length > 0;
 const handleSubmitPendingOrders = () => submitOrders(pendingOrders);
+```
+
+### Example: role-based filenames
+
+#### avoid
+
+```text
+components/orderCard.tsx
+utils/formatOrder.ts
+hooks/useOrders.ts
+screens/orders.tsx
+```
+
+#### pursue
+
+```text
+components/orderCard.component.tsx
+utils/formatOrder.util.ts
+hooks/useOrders.hook.ts
+screens/orders.screen.tsx
 ```
 
 ### Example: define before return
