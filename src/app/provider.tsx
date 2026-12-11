@@ -1,6 +1,7 @@
 'use client';
 
 import { ReactNode } from 'react';
+import '@tamagui/core/reset.css';
 import { TamaguiProvider } from 'tamagui';
 import { config } from '@root/tamagui.config';
 
