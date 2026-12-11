@@ -2,6 +2,7 @@ import { defaultConfig } from '@tamagui/config/v6';
 import { createFont, createTamagui, createTokens } from 'tamagui';
 
 const tokens = createTokens({
+  ...defaultConfig.tokens,
   color: {
     roadmeBackground: '#F7F8F4',
     roadmeForeground: '#203B35',
@@ -12,6 +13,7 @@ const tokens = createTokens({
     roadmeAccent: '#D97757',
   },
   size: {
+    ...defaultConfig.tokens.size,
     x0: '0rem',
     x0_25: '0.0625rem',
     x0_5: '0.125rem',
