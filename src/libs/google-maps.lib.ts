@@ -105,8 +105,8 @@ export const drawRoadMap: IDrawRoadMap = async ({ map, places, travelMode = 'WAL
     if (!route) {
       return [];
     }
-    const polylinePath = route.createPolylines();
-    return polylinePath;
+    const routePolylines = route.createPolylines();
+    return routePolylines;
   });
 
   polylines.forEach((polyline) => polyline.setMap(map));
