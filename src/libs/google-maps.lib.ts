@@ -74,12 +74,12 @@ export const markPlaces: IMarkPlaces = async ({ map, places }) => {
 };
 
 export const drawRoadMap: IDrawRoadMap = async ({ map, places, travelMode = 'WALKING' }) => {
-  const { Route } = await importLibrary('routes');
-
   const isPathValid = places.length >= 2;
   if (!isPathValid) {
     throw new Error('Invalid places. At least two places are required.');
   }
+
+  const { Route } = await importLibrary('routes');
 
   const request = places.map(async (place, index) => {
     const isLastPlace = index === places.length - 1;
@@ -99,14 +99,16 @@ export const drawRoadMap: IDrawRoadMap = async ({ map, places, travelMode = 'WAL
   });
 
   const routesArray = await Promise.all(request);
-  const routes = routesArray.flat();
 
-  const hasRoutes = !!routes?.length;
-  if (!hasRoutes) {
-    throw new Error('Failed to find a route.');
-  }
+  const polylines = routesArray.flatMap((routes) => {
+    const route = routes[0];
+    if (!route) {
+      return [];
+    }
+    const polylinePath = route.createPolylines();
+    return polylinePath;
+  });
 
-  const polylines = routes[0].createPolylines();
   polylines.forEach((polyline) => polyline.setMap(map));
 
   return polylines;
