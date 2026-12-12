@@ -38,9 +38,11 @@ export const createGoogleMap: ICreateGoogleMap = async ({ mapElement }) => {
   const { Map } = await importLibrary('maps');
 
   const createdMap = new Map(mapElement, {
-    center: { lat: 37.5665, lng: 126.978 },
+    center: { lat: 35.0005, lng: 135.781 },
     zoom: 14,
     mapId: googleMapMapId,
+    disableDefaultUI: true,
+    gestureHandling: 'cooperative',
   });
 
   return createdMap;
@@ -50,7 +52,7 @@ export const searchPlaces: ISearchPlaces = async ({ textQuery }) => {
   const { Place } = await importLibrary('places');
   const { places } = await Place.searchByText({
     textQuery,
-    fields: ['id', 'displayName', 'formattedAddress', 'location'],
+    fields: ['id', 'displayName', 'formattedAddress', 'location', 'types', 'primaryTypeDisplayName'],
     maxResultCount: 10,
   });
 
