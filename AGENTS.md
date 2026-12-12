@@ -16,6 +16,12 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+## Task scope and completion
+
+- Identify the requested outcome and any explicit limits before editing. Inspect the relevant code, callers, types, and configuration to determine the smallest change that fully works. Do not add unrelated features or abstractions.
+- Respect an explicit file or scope limit. If a correct solution requires work outside it, explain the constraint instead of silently expanding the change or hiding a type mismatch with an unsafe assertion.
+- Read the final diff and run checks appropriate to the change. Verify changed UI behavior in the browser when possible. Report what was actually verified and any remaining limitation without claiming unperformed checks passed.
+
 <!-- BEGIN:personal-code-style -->
 
 ## Code style and implementation preferences
@@ -39,7 +45,9 @@ Apply these preferences after inspecting the project's language, framework, and 
 - **Organize code by feature** - Keep components, hooks, services, and utilities close to the feature that uses them. Use barrel exports when they fit the project's existing import conventions.
 - **Name new files by their role** - Include a role segment before the extension when creating a component, utility, hook, or screen file: `*.component.*`, `*.util.*`, `*.hook.*`, or `*.screen.*`. Match the role to the file's purpose and use the extension appropriate to the project's stack. Do not rename unrelated existing files solely to apply this convention.
 - **Reuse existing UI components** - Use a project component when it fits the required behavior. Do not recreate it solely to change its styling.
-- **Follow the styling priority** - When styling a UI component, use (1) the installed UI tool's inline styling API and available custom tokens, then (2) standard inline styles such as `style={{ ... }}`. Use only APIs the existing component supports; do not add a wrapper just to force the first option. Avoid adding a separate CSS file when either option handles the style clearly. Use a CSS file when the UI tool and inline styles cannot adequately express the required styling.
+- **Follow the styling priority** - When styling a UI component, use (1) the installed UI tool's inline styling API and available custom tokens, then (2) standard inline styles such as `style={{ ... }}`. Use only APIs the existing component supports; do not add a wrapper just to force the first option. Do not create or edit CSS files in RoadMe. If the supported styling APIs cannot express the required style, explain the limitation instead of adding CSS.
+- **Prefer Tamagui padding props over margin** - Use `px`, `py`, or other supported padding props for container spacing. Use `gap` between siblings. Use margin only when padding or `gap` cannot express the layout correctly.
+- **Use Tamagui media for responsive styles** - In responsive components, assign `const media = useMedia()` and condition style props with configured keys such as `media.gtMd`. Do not add CSS media queries or ad hoc window-width checks for styling.
 - **Use memoization with purpose** - In React projects, use `useCallback` and `useMemo` when callback identity or derived logic has a clear purpose. Do not wrap trivial values automatically.
 - **Make boundaries and failures explicit** - Validate untrusted input and authorization at the appropriate boundary. Handle loading, errors, and retries where the feature requires them.
 
@@ -190,6 +198,27 @@ The names below are illustrative. Use only components, styling APIs, and tokens 
 
 ```tsx
 <ExistingButton style={{ backgroundColor: theme.colors.primary }}>Save</ExistingButton>
+```
+
+### Example: spacing and responsive layout
+
+Use Tamagui's `px` and `py` props instead of margin for container spacing, and `gap` between siblings. Read the configured breakpoint through `media` when the layout changes with screen width.
+
+```tsx
+'use client';
+
+import { Text, useMedia, YStack } from 'tamagui';
+
+export const ResponsiveLayout = () => {
+  const media = useMedia();
+
+  return (
+    <YStack flexDirection={media.gtMd ? 'row' : 'column'} gap="x6" px="x4" py="x6">
+      <Text>지도</Text>
+      <Text>일정</Text>
+    </YStack>
+  );
+};
 ```
 
 <!-- END:personal-code-style -->
