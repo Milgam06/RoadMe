@@ -4,13 +4,6 @@ let isGoogleMapsOptionsConfigured = false;
 
 type ICreateGoogleMap = ({ mapElement }: { mapElement: HTMLElement }) => Promise<google.maps.Map>;
 type ISearchPlaces = ({ textQuery }: { textQuery: string }) => Promise<google.maps.places.Place[]>;
-type IMarkPlaces = ({
-  map,
-  places,
-}: {
-  map: google.maps.Map;
-  places: google.maps.places.Place[];
-}) => Promise<google.maps.marker.AdvancedMarkerElement[]>;
 type IDrawRoadMap = ({
   map,
   places,
@@ -20,6 +13,11 @@ type IDrawRoadMap = ({
   places: google.maps.places.Place[];
   travelMode: google.maps.TravelModeString;
 }) => Promise<google.maps.Polyline[]>;
+type IMarkPlaces = ({
+  markerOptions,
+}: {
+  markerOptions: Omit<google.maps.marker.AdvancedMarkerElementOptions, 'map'>[];
+}) => Promise<google.maps.marker.AdvancedMarkerElement[]>;
 type IDrawPlaceConnections = ({
   map,
   places,
@@ -59,18 +57,16 @@ export const searchPlaces: ISearchPlaces = async ({ textQuery }) => {
   return places;
 };
 
-export const markPlaces: IMarkPlaces = async ({ map, places }) => {
+export const markPlaces: IMarkPlaces = async ({ markerOptions }) => {
+  if (markerOptions.length === 0) {
+    return [];
+  }
+
   const { AdvancedMarkerElement } = await importLibrary('marker');
-  const markers = places
-    .filter((place) => place.location)
-    .map(
-      (place) =>
-        new AdvancedMarkerElement({
-          map,
-          position: place.location,
-          title: place.displayName,
-        }),
-    );
+  const markers = markerOptions.map((options) => {
+    const marker = new AdvancedMarkerElement(options);
+    return marker;
+  });
 
   return markers;
 };
