@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Button, Text, useMedia, XStack, YStack } from 'tamagui';
 import {
   DndContext,
@@ -20,11 +20,10 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { ScreenLayout } from '@/layouts';
-import { MapBox, PlaceCard } from '@/components';
-import { osakaDummyDailyPlaces } from '@/models';
-import { EROAD_MAP_MODE, TRAVEL_MODES, IDailyPlaces, IRoadMapPlace, RoadMapModeString } from '@/types';
+import { MapBox, PlaceCard, SearchPlacesModal } from '@/components';
+import { useDailyPlaces } from '@/hooks';
+import { type IFailedVisit, type IRoadMapPlace, MAX_TRAVEL_DAYS, EROAD_MAP_MODE, TRAVEL_MODES, RoadMapModeString } from '@/types';
 
-const emptyPlaces: IRoadMapPlace[] = [];
 const detectPlaceCollision: CollisionDetection = (arguments_) => {
   const collisions = arguments_.pointerCoordinates ? pointerWithin(arguments_) : closestCenter(arguments_);
 
@@ -33,51 +32,73 @@ const detectPlaceCollision: CollisionDetection = (arguments_) => {
 
 export const RoadMapScreen = memo(() => {
   const media = useMedia();
-  const [dailyPlaces, setDailyPlaces] = useState<IDailyPlaces[]>(osakaDummyDailyPlaces);
-  const [dayIndex, setDayIndex] = useState(0);
-  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(
-    osakaDummyDailyPlaces[0]?.places[0]?.id ?? null,
-  );
+  const {
+    day,
+    dayCount,
+    handleSelectDay,
+    handleAddDay,
+    selectedPlaceId,
+    setSelectedPlaceId,
+    retryLoad,
+    addPlace,
+    replaceDailyPlaces,
+  } = useDailyPlaces();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const { dayIndex, places: visits, status, message } = day;
+  const { places, failedVisits } = useMemo(() => {
+    const places: IRoadMapPlace[] = [];
+    const failedVisits: IFailedVisit[] = [];
+
+    visits.forEach(({ id, placeId, placeData }, order) => {
+      if (placeData) places.push({ id, placeId, placeData, order });
+      else failedVisits.push({ id, placeId, order });
+    });
+
+    return { places, failedVisits };
+  }, [visits]);
+
+  const isSaving = status === 'saving';
+  const isDisabled = status !== 'ready';
   const [travelMode, setTravelMode] = useState(TRAVEL_MODES[0]);
   const [roadMapMode, setRoadMapMode] = useState<RoadMapModeString>(EROAD_MAP_MODE.STRAIGHT_LINE);
-  const places = dailyPlaces[dayIndex]?.places ?? emptyPlaces;
-  const placeIds = places.map(({ id }) => id);
+  const visitIds = places.map(({ id }) => id);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const handleSelectDay = (nextDayIndex: number) => {
-    setDayIndex(nextDayIndex);
-    setSelectedPlaceId(dailyPlaces[nextDayIndex]?.places[0]?.id ?? null);
+  const getVisitNumber = (visitId: string | number) => {
+    const place = places.find(({ id }) => id === visitId);
+    return place ? place.order + 1 : '';
   };
 
-  const handleAddDay = () => {
-    const nextDayIndex = dailyPlaces.length;
+  const handleReorder = ({ active, over }: DragEndEvent) => {
+    if (isDisabled || !over || active.id === over.id) return;
 
-    setDailyPlaces((currentDays) => [...currentDays, { dayIndex: nextDayIndex, places: [] }]);
-    setDayIndex(nextDayIndex);
-    setSelectedPlaceId(null);
-  };
+    const sourceIndex = visitIds.indexOf(String(active.id));
+    const targetIndex = visitIds.indexOf(String(over.id));
+    if (sourceIndex < 0 || targetIndex < 0) return;
 
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return;
-
-    setDailyPlaces((currentDays) => {
-      const currentDay = currentDays[dayIndex];
-      if (!currentDay) return currentDays;
-
-      const sourceIndex = currentDay.places.findIndex(({ id }) => id === active.id);
-      const targetIndex = currentDay.places.findIndex(({ id }) => id === over.id);
-      if (sourceIndex < 0 || targetIndex < 0) return currentDays;
-
-      const reorderedPlaces = arrayMove(currentDay.places, sourceIndex, targetIndex);
-      const nextDays = currentDays.map((day, index) =>
-        index === dayIndex ? { ...day, places: reorderedPlaces } : day,
-      );
-
-      return nextDays;
+    // 조회 실패한 방문은 제자리에 두고 표시된 카드의 위치만 교환한다.
+    const reordered = arrayMove(places, sourceIndex, targetIndex);
+    const nextVisits = [...visits];
+    places.forEach(({ order }, index) => {
+      nextVisits[order] = visits[reordered[index].order];
     });
+
+    void replaceDailyPlaces(nextVisits);
+  };
+
+  const handleDelete = (visitId: string) => {
+    if (isDisabled) return;
+
+    const remainingPlaces = visits.filter(({ id }) => id !== visitId);
+    void replaceDailyPlaces(remainingPlaces);
+  };
+
+  const handleAddPlace = (placeId: string) => {
+    setIsSearchOpen(false);
+    void addPlace(placeId);
   };
 
   return (
@@ -98,6 +119,11 @@ export const RoadMapScreen = memo(() => {
             travelMode={travelMode}
             roadMapMode={roadMapMode}
             roadMapPlaces={places}
+            failedVisits={failedVisits}
+            isEditingDisabled={isDisabled}
+            isRetryDisabled={isSaving || status === 'loading'}
+            onDeleteVisit={handleDelete}
+            onRetryPlaces={retryLoad}
             selectedPlaceId={selectedPlaceId}
             onSelectPlace={setSelectedPlaceId}
             onTravelModeChange={setTravelMode}
@@ -108,14 +134,15 @@ export const RoadMapScreen = memo(() => {
               <Text color="roadmeForeground" fontSize="fx5_5" fontWeight="700">
                 나의 일정
               </Text>
-              <Button onPress={handleAddDay} bg="transparent" borderWidth={0} color="roadmePrimary" px="x0">
+              <Button disabled={isDisabled || dayCount >= MAX_TRAVEL_DAYS} onPress={handleAddDay} bg="transparent" borderWidth={0} color="roadmePrimary" px="x0">
                 + 일차 추가
               </Button>
             </XStack>
             <XStack gap="x2_5" flexWrap="wrap">
-              {dailyPlaces.map((day, index) => (
+              {Array.from({ length: dayCount }, (_, index) => (
                 <Button
-                  key={day.dayIndex}
+                  key={index}
+                  disabled={isSaving}
                   onPress={() => handleSelectDay(index)}
                   minWidth={80}
                   height={60}
@@ -133,7 +160,7 @@ export const RoadMapScreen = memo(() => {
             </XStack>
             <XStack justify="space-between" items="center" gap="x2" flexWrap="wrap">
               <Text color="roadmeMuted" fontSize="fx3_5">
-                {dayIndex + 1}일차 · {places.length}곳
+                {dayIndex + 1}일차 · {visits.length}곳
               </Text>
               <Text color="roadmeMuted" fontSize="fx3_5">
                 잡고 밀어서 순서 변경
@@ -144,7 +171,7 @@ export const RoadMapScreen = memo(() => {
               id={`road-map-day-${dayIndex}`}
               sensors={sensors}
               collisionDetection={detectPlaceCollision}
-              onDragEnd={handleDragEnd}
+              onDragEnd={handleReorder}
               accessibility={{
                 screenReaderInstructions: {
                   draggable:
@@ -153,21 +180,23 @@ export const RoadMapScreen = memo(() => {
                 announcements: {
                   onDragStart: () => '장소 순서 변경을 시작합니다.',
                   onDragOver: ({ over }) =>
-                    over ? `${placeIds.indexOf(String(over.id)) + 1}번째 위치입니다.` : '목록 밖입니다.',
+                    over ? `${getVisitNumber(over.id)}번째 위치입니다.` : '목록 밖입니다.',
                   onDragEnd: ({ over }) =>
                     over
-                      ? `${placeIds.indexOf(String(over.id)) + 1}번째 위치로 이동했습니다.`
+                      ? `${getVisitNumber(over.id)}번째 위치로 이동했습니다.`
                       : '순서 변경을 취소했습니다.',
                   onDragCancel: () => '순서 변경을 취소했습니다.',
                 },
               }}>
-              <SortableContext items={placeIds} strategy={verticalListSortingStrategy}>
+              <SortableContext items={visitIds} strategy={verticalListSortingStrategy}>
                 <YStack gap="x4">
-                  {places.map((place, index) => (
+                  {places.map((place) => (
                     <PlaceCard
                       key={place.id}
                       place={place}
-                      index={index}
+                      index={place.order}
+                      isDisabled={isDisabled}
+                      onDelete={handleDelete}
                       isSelected={place.id === selectedPlaceId}
                       onSelectPlace={setSelectedPlaceId}
                     />
@@ -175,14 +204,19 @@ export const RoadMapScreen = memo(() => {
                 </YStack>
               </SortableContext>
             </DndContext>
-            {places.length === 0 && (
+            {message && <Text color="roadmeAccent">{message}</Text>}
+            {status === 'loading' && <Text color="roadmeMuted">일정을 불러오는 중입니다.</Text>}
+            {status === 'saving' && <Text color="roadmeMuted">저장 중입니다.</Text>}
+            {status === 'error' && <Button onPress={retryLoad}>{day.loadError} 다시 조회</Button>}
+            {status === 'ready' && visits.length === 0 && (
               <Text color="roadmeMuted" py="x6" textAlign="center">
                 아직 등록된 장소가 없습니다.
               </Text>
             )}
             <YStack gap="x2">
               <Button
-                disabled
+                disabled={isDisabled}
+                onPress={() => setIsSearchOpen(true)}
                 height={68}
                 width="100%"
                 borderWidth={1}
@@ -195,9 +229,7 @@ export const RoadMapScreen = memo(() => {
                 fontWeight="700">
                 + 새로운 장소 추가
               </Button>
-              <Text id="add-place-description" color="roadmeMuted" fontSize="fx3" textAlign="right">
-                장소 추가 기능 준비 중
-              </Text>
+              {isSearchOpen && <SearchPlacesModal onClose={() => setIsSearchOpen(false)} onSelect={handleAddPlace} />}
             </YStack>
           </YStack>
         </YStack>

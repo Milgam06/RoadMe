@@ -1,1 +1,1 @@
-export * from './dummy.model';
+export * from './places.model';

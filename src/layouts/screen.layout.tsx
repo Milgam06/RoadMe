@@ -9,7 +9,7 @@ type IScreenLayoutProps = {
 
 export const ScreenLayout: React.FC<IScreenLayoutProps> = memo(({ children }) => {
   return (
-    <YStack width="fluid" justify="center" items="center" bg="roadmeSoft">
+    <YStack width="fluid" height="100%" justify="center" items="center" bg="roadmeBackground">
       {children}
     </YStack>
   );
