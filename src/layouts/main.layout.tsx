@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type ReactNode } from 'react';
+import { memo, ReactNode } from 'react';
 import { ScrollView } from 'tamagui';
 import { HeaderLayout } from './header.layout';
 

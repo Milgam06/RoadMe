@@ -29,15 +29,22 @@ export const MapBox = memo(
     onRoadMapModeChange,
   }: IMapBoxProps) => {
     const media = useMedia();
-    const { mapElementRef, isMapLoading, hasMapError, hasMarkerError, routeStatus, retryMap, retryRoute } = usePlaceMap(
-      {
-        places: roadMapPlaces,
-        selectedPlaceId,
-        onSelectPlace,
-        travelMode,
-        roadMapMode: roadMapMode,
-      },
-    );
+    const {
+      mapElementRef,
+      isMapLoading,
+      hasMapError,
+      hasMarkerError,
+      routeStatus,
+      retryMap,
+      retryMarkers,
+      retryRoute,
+    } = usePlaceMap({
+      places: roadMapPlaces,
+      selectedPlaceId,
+      onSelectPlace,
+      travelMode,
+      roadMapMode: roadMapMode,
+    });
     const selectedPlace = roadMapPlaces.find(({ id }) => id === selectedPlaceId);
 
     const handleChangeTravelMode = useCallback(
@@ -229,7 +236,7 @@ export const MapBox = memo(
                 장소 표시를 불러오는 중 오류가 발생했습니다.
               </Text>
             </YStack>
-            <Button bg="roadmePrimary" onPress={retryMap}>
+            <Button bg="roadmePrimary" onPress={retryMarkers}>
               <Text color="white" fontSize="fx3" fontWeight="600">
                 다시 시도
               </Text>

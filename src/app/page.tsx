@@ -1,5 +1,5 @@
-import { InitialScreen } from '@/screens';
+import { RoadMapScreen } from '../screens';
 
 export default function Home() {
-  return <InitialScreen />;
+  return <RoadMapScreen />;
 }
