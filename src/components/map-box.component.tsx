@@ -4,11 +4,51 @@ import { memo, useCallback } from 'react';
 import { Button, getTokens, style, Text, ToggleGroup, useMedia, XStack, YStack } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { usePlaceMap } from '@/hooks';
-import { ROAD_MAP_MODES, TRAVEL_MODES, IRoadMapPlace, ITravelMode, RoadMapModeString } from '@/types';
+import { type IFailedVisit, ROAD_MAP_MODES, TRAVEL_MODES, IRoadMapPlace, ITravelMode, RoadMapModeString } from '@/types';
+
+type IMapErrorBoxProps = {
+  title: string;
+  description: string;
+  onRetry: () => void;
+};
+
+const MapErrorBox = ({ title, description, onRetry }: IMapErrorBoxProps) => (
+  <XStack
+    width="fluid"
+    flexDirection="row"
+    justify="space-between"
+    items="center"
+    px="x2_5"
+    py="x3"
+    bg="roadmeBorder"
+    borderWidth={1}
+    borderColor="roadmeBorder"
+    borderRadius={12}
+    gap="x2">
+    <YStack flex={1} minWidth={0} justify="center" items="flex-start" gap="x1">
+      <Text color="roadmeAccent" fontSize="fx4" fontWeight="600" textAlign="center">
+        {title}
+      </Text>
+      <Text color="roadmeMuted" fontSize="fx3_5" fontWeight="600" textAlign="center">
+        {description}
+      </Text>
+    </YStack>
+    <Button bg="roadmePrimary" onPress={onRetry}>
+      <Text color="white" fontSize="fx3" fontWeight="600">
+        다시 시도
+      </Text>
+    </Button>
+  </XStack>
+);
 
 type IMapBoxProps = {
   dayIndex: number;
   roadMapPlaces: IRoadMapPlace[];
+  failedVisits: IFailedVisit[];
+  isEditingDisabled: boolean;
+  isRetryDisabled: boolean;
+  onDeleteVisit: (id: string) => void;
+  onRetryPlaces: () => void;
   selectedPlaceId: string | null;
   travelMode: ITravelMode;
   roadMapMode: RoadMapModeString;
@@ -23,6 +63,11 @@ export const MapBox = memo(
     travelMode,
     roadMapMode,
     roadMapPlaces,
+    failedVisits,
+    isEditingDisabled,
+    isRetryDisabled,
+    onDeleteVisit,
+    onRetryPlaces,
     selectedPlaceId,
     onSelectPlace,
     onTravelModeChange,
@@ -77,7 +122,7 @@ export const MapBox = memo(
             로드맵
           </Text>
           <Text fontSize="fx3_5" color="roadmeMuted">
-            {dayIndex + 1}일차 · {roadMapPlaces.length}곳
+            {dayIndex + 1}일차 · {roadMapPlaces.length + failedVisits.length}곳
           </Text>
         </XStack>
         <YStack
@@ -120,10 +165,10 @@ export const MapBox = memo(
                 선택한 장소
               </Text>
               <Text color="roadmeForeground" fontSize="fx5" fontWeight="700">
-                {selectedPlace.name}
+                {selectedPlace.placeData.displayName}
               </Text>
               <Text color="roadmeMuted" fontSize="fx3_5" lineHeight="22px" style={{ overflowWrap: 'break-word' }}>
-                {selectedPlace.address}
+                {selectedPlace.placeData.formattedAddress}
               </Text>
             </YStack>
           )}
@@ -186,62 +231,44 @@ export const MapBox = memo(
             </XStack>
           </ToggleGroup>
         </XStack>
+        {failedVisits.length > 0 && (
+          <YStack bg="roadmeBorder" px="x2_5" py="x3" borderRadius={12} gap="x2">
+            <XStack items="center" justify="space-between" gap="x2">
+              <YStack flex={1} gap="x1">
+                <Text color="roadmeAccent" fontSize="fx4" fontWeight="600">
+                  방문지 {failedVisits.length}곳을 불러오지 못했습니다.
+                </Text>
+                <Text color="roadmeMuted" fontSize="fx3_5">조회된 장소만 경로에 표시합니다.</Text>
+              </YStack>
+              <Button disabled={isRetryDisabled} bg="roadmePrimary" onPress={onRetryPlaces}>
+                <Text color="white" fontSize="fx3" fontWeight="600">다시 시도</Text>
+              </Button>
+            </XStack>
+            {failedVisits.map(({ id, order, placeId }) => (
+              <XStack key={id} items="center" gap="x2">
+                <Text flex={1} minWidth={0} color="roadmeMuted" fontSize="fx3_5" style={{ overflowWrap: 'anywhere' }}>
+                  {order + 1}번째 · {placeId}
+                </Text>
+                <Button
+                  aria-label={`${order + 1}번째 방문 삭제`}
+                  disabled={isEditingDisabled}
+                  onPress={() => onDeleteVisit(id)}>
+                  삭제
+                </Button>
+              </XStack>
+            ))}
+          </YStack>
+        )}
         {!hasMapError && routeStatus.isLoading && <Text color="roadmeMuted">경로를 불러오는 중입니다.</Text>}
-        {!hasMapError && routeStatus.hasError && (
-          <XStack
-            width="fluid"
-            flexDirection="row"
-            justify="space-between"
-            items="center"
-            px="x2_5"
-            py="x3"
-            bg="roadmeBorder"
-            borderWidth={1}
-            borderColor="roadmeBorder"
-            borderRadius={12}
-            gap="x2">
-            <YStack justify="center" items="flex-start" gap="x1">
-              <Text color="roadmeAccent" fontSize="fx4" fontWeight="600" textAlign="center">
-                경로를 표시하지 못했습니다.
-              </Text>
-              <Text color="roadmeMuted" fontSize="fx3_5" fontWeight="600" textAlign="center">
-                경로 존재 여부 또는 API 설정을 확인해 주세요.
-              </Text>
-            </YStack>
-            <Button bg="roadmePrimary" onPress={retryRoute}>
-              <Text color="white" fontSize="fx3" fontWeight="600">
-                다시 시도
-              </Text>
-            </Button>
-          </XStack>
+        {!hasMapError && Boolean(routeStatus.error) && (
+          <MapErrorBox title="표시하지 못한 경로가 있습니다." description={routeStatus.error} onRetry={retryRoute} />
         )}
         {!hasMapError && hasMarkerError && (
-          <XStack
-            width="fluid"
-            flexDirection="row"
-            justify="space-between"
-            items="center"
-            px="x2_5"
-            py="x3"
-            bg="roadmeBorder"
-            borderWidth={1}
-            borderColor="roadmeBorder"
-            borderRadius={12}
-            gap="x2">
-            <YStack justify="center" items="flex-start" gap="x1">
-              <Text color="roadmeAccent" fontSize="fx4" fontWeight="600" textAlign="center">
-                장소 표시를 불러오지 못했습니다.
-              </Text>
-              <Text color="roadmeMuted" fontSize="fx3_5" fontWeight="600" textAlign="center">
-                장소 표시를 불러오는 중 오류가 발생했습니다.
-              </Text>
-            </YStack>
-            <Button bg="roadmePrimary" onPress={retryMarkers}>
-              <Text color="white" fontSize="fx3" fontWeight="600">
-                다시 시도
-              </Text>
-            </Button>
-          </XStack>
+          <MapErrorBox
+            title="장소 표시를 불러오지 못했습니다."
+            description="장소 표시를 불러오는 중 오류가 발생했습니다."
+            onRetry={retryMarkers}
+          />
         )}
       </YStack>
     );

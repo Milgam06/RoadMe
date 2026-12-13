@@ -12,12 +12,15 @@ type IPlaceCardProps = {
   index: number;
   place: IRoadMapPlace;
   isSelected: boolean;
+  isDisabled: boolean;
+  onDelete: (visitId: string) => void;
   onSelectPlace: (placeId: string) => void;
 };
 
-export const PlaceCard = memo(({ place, index, isSelected, onSelectPlace }: IPlaceCardProps) => {
+export const PlaceCard = memo(({ place, index, isSelected, isDisabled, onDelete, onSelectPlace }: IPlaceCardProps) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: place.id,
+    disabled: isDisabled,
   });
 
   const handlePlaceCardRef = useCallback(
@@ -79,14 +82,25 @@ export const PlaceCard = memo(({ place, index, isSelected, onSelectPlace }: IPla
           onPress={handlePressPlaceCard}
           style={{ whiteSpace: 'normal' }}>
           <Text color="roadmeMuted" fontSize="fx3">
-            {place.placeTypeName ?? '장소'}
+            {place.placeData.primaryTypeDisplayName ?? '장소'}
           </Text>
           <Text color="roadmeForeground" fontSize="fx5" fontWeight="800">
-            {place.name ?? '이름 없는 장소'}
+            {place.placeData.displayName ?? '이름 없는 장소'}
           </Text>
           <Text color="roadmeMuted" fontSize="fx3_5" lineHeight="sm" style={{ overflowWrap: 'break-word' }}>
-            {place.address}
+            {place.placeData.formattedAddress}
           </Text>
+        </Button>
+        <Button
+          aria-label={`${index + 1}번째 방문 삭제`}
+          disabled={isDisabled}
+          onPress={() => onDelete(place.id)}
+          width={36}
+          height={44}
+          p="x0"
+          bg="transparent"
+          color="roadmeMuted">
+          ×
         </Button>
         <Button
           ref={handleDragHandlerRef}

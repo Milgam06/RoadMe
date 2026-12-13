@@ -1,13 +1,19 @@
-export type IRoadMapPlace = {
-  id: google.maps.places.Place['id'];
+export const MAX_TRAVEL_DAYS = 365;
+
+export type IVisit = {
+  id: string;
+  placeId: string;
+  placeData: google.maps.places.Place | null;
+};
+
+export type IFailedVisit = Pick<IVisit, 'id' | 'placeId'> & { order: number };
+
+export type IRoadMapPlace = IVisit & {
+  order: number;
   placeData: google.maps.places.Place;
-  name: google.maps.places.Place['displayName'];
-  placeTypeName: google.maps.places.Place['primaryTypeDisplayName'];
-  placeTypes: google.maps.places.Place['types'];
-  address: google.maps.places.Place['formattedAddress'];
 };
 
 export type IDailyPlaces = {
   dayIndex: number;
-  places: IRoadMapPlace[];
+  places: IVisit[];
 };

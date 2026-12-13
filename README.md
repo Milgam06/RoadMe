@@ -38,13 +38,9 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## Neon / Prisma
 
 서버 전용 환경변수는 프로젝트 루트의 `.env.local`에 설정합니다.
-`.env.example`의 `DATABASE_URL`을 기존 Neon 프로젝트/브랜치의 pooled URL로 교체하세요.
+`DATABASE_URL`에는 사용할 Neon 브랜치의 pooled URL을 지정하세요.
 실제 URL을 커밋하거나 `NEXT_PUBLIC_` 변수로 노출하지 마세요.
 
-- `yarn install`: 의존성 설치 후 Prisma Client 자동 생성
-- `yarn db:generate`: 모델 없는 기본 스키마에서 Prisma Client 생성
-- `yarn db:check`: Next.js와 같은 환경변수 로딩 및 서버 Client로 `SELECT 1` 검증
+- `yarn install`로 의존성을 설치합니다.
+- `yarn db:generate`로 현재 스키마에서 Prisma Client를 생성합니다.
 - 서버 코드는 `@/libs/prisma.lib`에서 `prisma`를 직접 import합니다. 클라이언트 공용 barrel에는 export하지 않습니다.
-
-검증 명령은 기본적으로 development 환경을 사용합니다. production 환경은 `NODE_ENV=production`으로 실행하세요.
-이 설정은 Node.js 서버용이며 테이블, 마이그레이션, 배포 설정을 포함하지 않습니다.

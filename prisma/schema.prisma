@@ -6,3 +6,11 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model DailyPlace {
+  day     Int
+  placeId String
+  order   Int
+
+  @@id([day, order])
+}
