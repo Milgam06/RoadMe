@@ -1,6 +1,11 @@
 import { Metadata } from 'next';
 import localFont from 'next/font/local';
 import Provider from './provider';
+import { MainLayout } from '@/layouts';
+import { config } from '@fortawesome/fontawesome-svg-core';
+import '@fortawesome/fontawesome-svg-core/styles.css';
+
+config.autoAddCss = false;
 
 const pretendard = localFont({
   src: './fonts/PretendardVariable.woff2',
@@ -17,8 +22,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="ko" className={pretendard.variable}>
-      <body className={pretendard.className}>
-        <Provider>{children}</Provider>
+      <body className={pretendard.className} style={{ margin: 0, backgroundColor: 'var(--roadmeBackground)' }}>
+        <Provider>
+          <MainLayout>{children}</MainLayout>
+        </Provider>
       </body>
     </html>
   );
