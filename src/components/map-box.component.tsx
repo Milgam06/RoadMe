@@ -61,7 +61,6 @@ export const MapBox = memo(
 
     return (
       <YStack
-        borderWidth={1}
         borderColor="roadmeBorder"
         flex={media.gtMd ? 1.25 : undefined}
         width={media.gtMd ? undefined : '100%'}
