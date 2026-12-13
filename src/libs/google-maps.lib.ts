@@ -50,7 +50,7 @@ export const searchPlaces: ISearchPlaces = async ({ textQuery }) => {
   const { Place } = await importLibrary('places');
   const { places } = await Place.searchByText({
     textQuery,
-    fields: ['id', 'displayName', 'formattedAddress', 'location', 'types', 'primaryTypeDisplayName'],
+    fields: ['id', 'displayName', 'formattedAddress', 'location', 'types', 'primaryTypeDisplayName', 'photos'],
     maxResultCount: 10,
   });
 
