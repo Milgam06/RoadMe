@@ -9,6 +9,14 @@ if (!databaseUrl) {
   throw new Error('DATABASE_URL is required.');
 }
 
-export const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: databaseUrl }),
-});
+const globalForPrisma = globalThis as unknown as { prismaClient?: PrismaClient };
+
+export const prisma =
+  globalForPrisma.prismaClient ??
+  new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl }),
+  });
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForPrisma.prismaClient = prisma;
+}
