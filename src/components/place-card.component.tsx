@@ -45,7 +45,6 @@ export const PlaceCard = memo(({ place, index, isSelected, onSelectPlace }: IPla
       ref={handlePlaceCardRef}
       position="relative"
       items="flex-start"
-      borderWidth={1}
       gap="x3"
       zIndex={isDragging ? 2 : 0}
       style={{ transform: CSS.Transform.toString(transform), transition }}>
